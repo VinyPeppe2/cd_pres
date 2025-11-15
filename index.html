@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corretor XML Unimed - Sistema Local Avançado</title>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        /* O estilo CSS permanece o mesmo (removido daqui para brevidade, mas deve ser mantido no seu arquivo) */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            flex-grow: 1;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+
+        .logout-btn {
+            background: #f5576c;
+            color: white;
+            padding: 8px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+            margin-left: 20px;
+        }
+
+        .logout-btn:hover {
+            background: #dc3545;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9ff;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .tab {
+            padding: 15px 30px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .tab.active {
+            color: #667eea;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #667eea;
+        }
+
+        .tab:hover {
+            background: #f0f2ff;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            background: #f8f9ff;
+            margin-bottom: 30px;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+
+        .upload-area.loaded {
+            border-color: #4caf50;
+            background: #e8f5e9;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin: 5px;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-card h3 {
+            font-size: 32px;
+            margin-bottom: 5px;
+        }
+
+        .stat-card p {
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .stat-card.warning {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .stat-card.success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .stat-card.info {
+            background: linear-gradient(135deg, #ffa726 0%, #fb8c00 100%);
+        }
+
+        .stat-card.alert {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+        }
+
+        .action-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: white;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .filter-section {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-left: auto;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .filter-btn.active {
+            background: #667eea;
+            color: white;
+        }
+
+        .filter-btn:hover {
+            background: #f0f2ff;
+        }
+
+        .filter-btn.active:hover {
+            background: #5568d3;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin-bottom: 20px;
+            max-height: 600px;
+            overflow-y: auto;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            padding: 12px 10px;
+            text-align: left;
+            font-weight: 600;
+            font-size: 11px;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        td {
+            padding: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        tr:hover {
+            background: #f8f9ff;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .status-badge.missing {
+            background: #ffe0e0;
+            color: #d32f2f;
+        }
+
+        .status-badge.ok {
+            background: #e0f7e0;
+            color: #2e7d32;
+        }
+
+        .status-badge.fixed {
+            background: #e0f0ff;
+            color: #1976d2;
+        }
+
+        .status-badge.divergent {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .status-badge.unknown {
+            background: #fce4ec;
+            color: #c2185b;
+        }
+
+        .btn-table {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            transition: all 0.2s;
+            margin: 2px;
+        }
+
+        .btn-edit {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-edit:hover {
+            background: #5568d3;
+        }
+
+        .btn-delete {
+            background: #f5576c;
+            color: white;
+        }
+
+        .btn-delete:hover {
+            background: #e04556;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            max-width: 700px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .modal-content h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .alert-box {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 6px;
+            border-left: 4px solid;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            border-color: #ffc107;
+            color: #856404;
+        }
+
+        .alert-danger {
+            background: #f8d7da;
+            border-color: #dc3545;
+            color: #721c24;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            border-color: #17a2b8;
+            color: #0c5460;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .modal-info {
+            background: #f8f9ff;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+
+        .modal-info p {
+            margin-bottom: 8px;
+        }
+
+        .modal-info strong {
+            color: #667eea;
+        }
+
+        .suggestion-box {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .suggestion-box strong {
+            color: #2e7d32;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 13px;
+            color: #333;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn-modal {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-confirm {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-confirm:hover {
+            background: #5568d3;
+        }
+
+        .btn-cancel {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-cancel:hover {
+            background: #e0e0e0;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .code-preview {
+            background: #f8f9ff;
+            padding: 12px;
+            border-radius: 6px;
+            border: 2px solid #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: 700;
+            color: #667eea;
+            text-align: center;
+        }
+
+        .search-box {
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            width: 300px;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>🏥 Corretor XML Unimed - Sistema Local Avançado</h1>
+                <p>Gerencie prestadores e corrija XMLs automaticamente com base de dados IndexedDB</p>
+            </div>
+        </div>
+
+        <div id="appBody">
+            <div class="tabs">
+                <button class="tab active" onclick="switchTab('xml')">📁 Processar XML</button>
+                <button class="tab" onclick="switchTab('database')">📊 Gerenciar Prestadores</button>
+            </div>
+
+            <div id="xmlTab" class="tab-content active">
+                <div class="upload-area" id="xmlUploadArea">
+                    <h3>📁 Upload do XML</h3>
+                    <p style="margin: 10px 0;">Arraste o arquivo XML da Unimed aqui</p>
+                    <button class="upload-btn" onclick="document.getElementById('xmlInput').click()">
+                        Selecionar XML
+                    </button>
+                    <input type="file" id="xmlInput" class="file-input" accept=".xml" />
+                    <div id="xmlFileInfo" style="margin-top: 10px; font-size: 12px; color: #666;"></div>
+                </div>
+
+                <div id="statsSection" class="hidden">
+                    <div class="stats">
+                        <div class="stat-card">
+                            <h3 id="totalClinics">0</h3>
+                            <p>Total de Clínicas</p>
+                        </div>
+                        <div class="stat-card warning">
+                            <h3 id="missingTags">0</h3>
+                            <p>Faltando cd_Prest</p>
+                        </div>
+                        <div class="stat-card info">
+                            <h3 id="divergentTags">0</h3>
+                            <p>Divergentes</p>
+                        </div>
+                        <div class="stat-card alert">
+                            <h3 id="unknownDoctors">0</h3>
+                            <p>Médicos Desconhecidos</p>
+                        </div>
+                        <div class="stat-card success">
+                            <h3 id="fixedTags">0</h3>
+                            <p>Corrigidas</p>
+                        </div>
+                    </div>
+
+                    <div class="action-bar">
+                        <button class="btn btn-info" id="autoFixBtn" disabled>
+                            ⚡ Correção Automática
+                        </button>
+                        <button class="btn btn-success" id="downloadBtn" disabled>
+                            💾 Baixar XML Corrigido
+                        </button>
+                        <button class="btn btn-danger" id="pdfBtn" disabled>
+                            📄 Gerar Relatório PDF
+                        </button>
+                        
+                        <div class="filter-section">
+                            <span style="font-size: 12px; color: #666;">Filtrar:</span>
+                            <button class="filter-btn active" onclick="filterTable('all')">Todos</button>
+                            <button class="filter-btn" onclick="filterTable('errors')">Apenas Erros</button>
+                            <button class="filter-btn" onclick="filterTable('unknown')">Desconhecidos</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="tableSection" class="hidden">
+                    <h3 style="margin-bottom: 15px; color: #667eea;">📋 Clínicas Encontradas</h3>
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Clínica</th>
+                                    <th>CNPJ/CPF</th>
+                                    <th>CNES</th>
+                                    <th>Médico Executante</th>
+                                    <th>Cód. Médico</th>
+                                    <th>Cód. Clínica</th>
+                                    <th>Guias</th>
+                                    <th>Status</th>
+                                    <th>Ação</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clinicsTable"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="emptyState" class="empty-state">
+                    <svg width="80" height="80" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M14,2H6A2,2 0 0,0 4,4V20A2,2 0 0,0 6,22H18A2,2 0 0,0 20,20V8L14,2M18,20H6V4H13V9H18V20Z"/>
+                    </svg>
+                    <h3>Nenhum arquivo carregado</h3>
+                    <p>Faça upload do XML para processar</p>
+                </div>
+            </div>
+
+            <div id="databaseTab" class="tab-content">
+                <div style="display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; align-items: center;">
+                    <button class="btn btn-primary" onclick="openAddModal()">
+                        ➕ Adicionar Prestador
+                    </button>
+                    <button class="btn btn-success" onclick="document.getElementById('importInput').click()">
+                        📥 Importar Excel/CSV
+                    </button>
+                    <button class="btn btn-danger" onclick="exportDatabase()">
+                        📤 Exportar Excel
+                    </button>
+                    <input type="file" id="importInput" class="file-input" accept=".csv,.xlsx,.xls" />
+                    
+                    <input type="text" class="search-box" id="searchInput" placeholder="🔍 Buscar por nome, código ou clínica..." onkeyup="filterDatabase()">
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Código Médico</th>
+                                <th>Nome do Médico</th>
+                                <th>Especialidade</th>
+                                <th>Código Clínica</th>
+                                <th>Nome da Clínica</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="databaseTable"></tbody>
+                    </table>
+                </div>
+
+                <div id="emptyDatabase" class="empty-state hidden">
+                    <h3>Nenhum prestador cadastrado</h3>
+                    <p>Adicione prestadores manualmente ou importe uma planilha</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="modal" id="modalFix">
+        <div class="modal-content">
+            <h2 id="modalTitle">Corrigir Código da Clínica</h2>
+            
+            <div id="unknownAlert" class="alert-box alert-danger hidden">
+                <strong>⚠️ Médico Não Cadastrado</strong>
+                <p>Este médico não está na base de dados. Verifique se ele se tornou PJ recentemente e o cadastro do A400 precisa ser atualizado.</p>
+            </div>
+
+            <div class="alert-box alert-warning">
+                <strong>ℹ️ Informação:</strong>
+                <p>Você está editando o código da <strong>CLÍNICA (PJ)</strong>. O código do <strong>MÉDICO (PF)</strong> não será alterado.</p>
+            </div>
+
+            <div class="modal-info">
+                <p><strong>🏥 Clínica:</strong> <span id="modalClinicName"></span></p>
+                <p><strong>📋 CNPJ/CPF:</strong> <span id="modalClinicCNPJ"></span></p>
+                <p><strong>🏢 CNES:</strong> <span id="modalClinicCNES"></span></p>
+                <p><strong>👨‍⚕️ Médico:</strong> <span id="modalDoctorName"></span></p>
+                <p><strong>🔢 Cód. Médico:</strong> <span id="modalDoctorCode"></span></p>
+                <p><strong>📊 Guias:</strong> <span id="modalGuides"></span></p>
+            </div>
+
+            <div id="suggestionBox" class="suggestion-box hidden">
+                <strong>💡 Sugestão Automática (da Base de Dados):</strong>
+                <p id="suggestionText"></p>
+            </div>
+
+            <div class="code-preview" id="codePreview">Código: -</div>
+
+            <div class="form-group">
+                <label>🔧 Digite o Código da Clínica:</label>
+                <input type="text" id="clinicCodeInput" placeholder="Ex: 904302" oninput="updateCodePreview(this.value)">
+            </div>
+
+            <div class="modal-buttons">
+                <button class="btn-modal btn-cancel" onclick="closeModal('modalFix')">Cancelar</button>
+                <button class="btn-modal btn-confirm" onclick="confirmFix()">✓ Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modalDatabase">
+        <div class="modal-content">
+            <h2 id="dbModalTitle">Adicionar Prestador</h2>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Código do Médico (COD_PES):</label>
+                    <input type="text" id="dbCodPes">
+                </div>
+                <div class="form-group">
+                    <label>Código da Clínica (COD_C):</label>
+                    <input type="text" id="dbCodClinica">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Nome do Médico:</label>
+                <input type="text" id="dbNome">
+            </div>
+
+            <div class="form-group">
+                <label>Especialidade:</label>
+                <input type="text" id="dbEspecialidade">
+            </div>
+
+            <div class="form-group">
+                <label>Nome da Clínica:</label>
+                <input type="text" id="dbClinica">
+            </div>
+
+            <div class="modal-buttons">
+                <button class="btn-modal btn-cancel" onclick="closeModal('modalDatabase')">Cancelar</button>
+                <button class="btn-modal btn-confirm" onclick="saveToDatabase()">✓ Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="modalUnknown">
+        <div class="modal-content">
+            <h2>⚠️ Médicos Não Cadastrados Encontrados</h2>
+            
+            <div class="alert-box alert-info">
+                <p>Os seguintes médicos não estão na base de dados. Eles podem ter se tornado PJ recentemente ou o cadastro do A400 pode estar desatualizado.</p>
+            </div>
+
+            <div id="unknownList" style="max-height: 400px; overflow-y: auto;"></div>
+
+            <div class="modal-buttons">
+                <button class="btn-modal btn-cancel" onclick="closeModal('modalUnknown')">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =======================================================
+        // VARIÁVEIS GLOBAIS E CONFIGURAÇÃO DO INDEXEDDB
+        // =======================================================
+        const DB_NAME = 'UnimedXMLCorrectorDB';
+        const DB_VERSION = 1;
+        const STORE_NAME = 'prestadores';
+        let db;
+
+        let xmlDoc = null;
+        let clinicsData = [];
+        let referenceDatabase = []; // População local da base de dados IndexedDB
+        let currentClinicIndex = -1;
+        let currentFilter = 'all';
+        let xmlFileName = '';
+        let editingIndex = -1;
+
+
+        // ============ FUNÇÕES HELPERS DO INDEXEDDB ============
+
+        function openDB() {
+            return new Promise((resolve, reject) => {
+                // Se o navegador não suporta IndexedDB
+                if (!window.indexedDB) {
+                    reject('Seu navegador não suporta IndexedDB.');
+                    return;
+                }
+                
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                request.onerror = (event) => {
+                    console.error('Erro ao abrir o IndexedDB:', event.target.error);
+                    reject('Erro ao abrir o IndexedDB.');
+                };
+
+                // Criação ou atualização da estrutura do banco de dados
+                request.onupgradeneeded = (event) => {
+                    db = event.target.result;
+                    if (!db.objectStoreNames.contains(STORE_NAME)) {
+                        // 'id' como chave primária auto-incrementada.
+                        const objectStore = db.createObjectStore(STORE_NAME, { keyPath: 'id', autoIncrement: true });
+                        // 'codPes' (código do médico PF) para buscas rápidas
+                        objectStore.createIndex('codPes', 'codPes', { unique: false });
+                    }
+                };
+
+                request.onsuccess = (event) => {
+                    db = event.target.result;
+                    db.onerror = (event) => console.error('Erro no Banco de Dados:', event.target.error);
+                    resolve(db);
+                };
+            });
+        }
+
+        // Função genérica para transações CRUD
+        function dbTransaction(mode, callback) {
+            if (!db) return alert('Banco de dados não inicializado. Tente recarregar a página.');
+            const transaction = db.transaction([STORE_NAME], mode);
+            const objectStore = transaction.objectStore(STORE_NAME);
+            return callback(objectStore, transaction);
+        }
+
+        function getAllPrestadores() {
+            return new Promise((resolve, reject) => {
+                dbTransaction('readonly', (store) => {
+                    const request = store.getAll();
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject('Erro ao buscar dados.');
+                });
+            });
+        }
+        
+        function addPrestador(prestador) {
+            return new Promise((resolve, reject) => {
+                dbTransaction('readwrite', (store, tx) => {
+                    const request = store.add(prestador);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = (e) => {
+                        console.error(e.target.error);
+                        reject('Erro ao adicionar prestador. Verifique se o código do médico já existe.');
+                    };
+                    tx.oncomplete = loadDatabase; // Recarrega a base após a transação
+                });
+            });
+        }
+
+        function updatePrestador(prestador) {
+            return new Promise((resolve, reject) => {
+                dbTransaction('readwrite', (store, tx) => {
+                    const request = store.put(prestador); // put() atualiza se a chave existe
+                    request.onsuccess = () => resolve();
+                    request.onerror = (e) => {
+                         console.error(e.target.error);
+                         reject('Erro ao atualizar prestador.');
+                    };
+                    tx.oncomplete = loadDatabase; // Recarrega a base após a transação
+                });
+            });
+        }
+
+        function deletePrestador(id) {
+            return new Promise((resolve, reject) => {
+                dbTransaction('readwrite', (store, tx) => {
+                    const request = store.delete(id);
+                    request.onsuccess = () => resolve();
+                    request.onerror = () => reject('Erro ao excluir prestador.');
+                    tx.oncomplete = loadDatabase; // Recarrega a base após a transação
+                });
+            });
+        }
+
+        // ============ LÓGICA DO APLICATIVO (AJUSTADA) ============
+
+        // Substitui a antiga função de carregamento (Firebase/localStorage)
+        async function loadDatabase() {
+            try {
+                // 1. Garante que o IndexedDB está aberto
+                if (!db) await openDB(); 
+                
+                // 2. Busca todos os dados
+                referenceDatabase = await getAllPrestadores();
+                
+                // 3. Renderiza a tabela e atualiza o XML se estiver aberto
+                renderDatabase();
+                if (xmlDoc) { processXML(); }
+
+            } catch (error) {
+                console.error(error);
+                alert('Falha ao carregar a base de dados local: ' + error);
+            }
+        }
+
+        // Alternar abas
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            
+            if (tab === 'xml') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('xmlTab').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('databaseTab').classList.add('active');
+                renderDatabase();
+            }
+        }
+
+        // ... (O restante das funções do XML processamento (loadXMLFile, processXML, showUnknownDoctorsAlert, filterTable, renderTable, updateStats, updateButtons, openFixModal, updateCodePreview, confirmFix, autoCorrect, formatXML, downloadBtn click, generatePDF) permanecem inalteradas, mas foram omitidas para manter o foco na refatoração do IndexedDB) ...
+        
+        // Funções de Processamento XML (Mantenha o código original destas!)
+        const xmlInput = document.getElementById('xmlInput');
+        const xmlUploadArea = document.getElementById('xmlUploadArea');
+
+        xmlUploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            xmlUploadArea.style.borderColor = '#764ba2';
+        });
+
+        xmlUploadArea.addEventListener('dragleave', () => {
+            xmlUploadArea.style.borderColor = '#667eea';
+        });
+
+        xmlUploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            xmlUploadArea.style.borderColor = '#667eea';
+            const file = e.dataTransfer.files[0];
+            if (file && file.name.endsWith('.xml')) {
+                loadXMLFile(file);
+            }
+        });
+
+        xmlInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) loadXMLFile(file);
+        });
+
+        function loadXMLFile(file) {
+            xmlFileName = file.name;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parser = new DOMParser();
+                    xmlDoc = parser.parseFromString(e.target.result, 'text/xml');
+                    
+                    const parserError = xmlDoc.querySelector('parsererror');
+                    if (parserError) {
+                        alert('Erro ao ler o arquivo XML.');
+                        return;
+                    }
+
+                    xmlUploadArea.classList.add('loaded');
+                    document.getElementById('xmlFileInfo').innerHTML = `<span style="color: #4caf50; font-weight: 600;">✓ ${file.name} carregado com sucesso</span>`;
+                    
+                    processXML();
+                } catch (error) {
+                    alert('Erro ao processar: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function processXML() {
+            // ... (implementação completa do processXML) ...
+            clinicsData = [];
+            
+            const consultaExecutantes = xmlDoc.querySelectorAll('ptu\\:guiaConsulta > ptu\\:contratadoExecutante, guiaConsulta > contratadoExecutante');
+            const sadtExecutantes = xmlDoc.querySelectorAll('ptu\\:guiaSADT > ptu\\:dadosExecutante, guiaSADT > dadosExecutante');
+            
+            const allExecutantes = [...consultaExecutantes, ...sadtExecutantes];
+            const clinicsMap = new Map();
+            const unknownDoctors = new Set();
+
+            allExecutantes.forEach((exec) => {
+                const nome = exec.querySelector('ptu\\:nome, nome')?.textContent || 'Sem nome';
+                const cnpjElement = exec.querySelector('ptu\\:CPF_CNPJ ptu\\:cd_cnpj, CPF_CNPJ cd_cnpj');
+                const cpfElement = exec.querySelector('ptu\\:CPF_CNPJ ptu\\:cd_cpf, CPF_CNPJ cd_cpf');
+                const cnpjCpf = cnpjElement?.textContent || cpfElement?.textContent || 'N/A';
+                const cnes = exec.querySelector('ptu\\:CNES, CNES')?.textContent || 'N/A';
+                
+                const unimedPrest = exec.querySelector('ptu\\:UnimedPrestador, UnimedPrestador');
+                const cdPrest = unimedPrest?.querySelector('ptu\\:cd_Prest, cd_Prest');
+                const hasCdPrest = cdPrest && cdPrest.textContent.trim() !== '';
+                const currentCode = hasCdPrest ? cdPrest.textContent.trim() : '';
+
+                const guia = exec.closest('ptu\\:guiaConsulta, guiaConsulta, ptu\\:guiaSADT, guiaSADT');
+                const profExecutante = guia?.querySelector('ptu\\:profissionalExecutante, profissionalExecutante');
+                const doctorName = profExecutante?.querySelector('ptu\\:nome, nome')?.textContent || 'N/A';
+                const doctorCode = profExecutante?.querySelector('ptu\\:UnimedPrestador ptu\\:cd_Prest, UnimedPrestador cd_Prest')?.textContent || 'N/A';
+
+                let suggestedCode = null;
+                let isDivergent = false;
+                let isUnknown = false;
+                
+                if (doctorCode !== 'N/A') {
+                    // Busca na base de dados do IndexedDB
+                    const match = referenceDatabase.find(r => r.codPes === doctorCode);
+                    if (match && match.codClinica) {
+                        suggestedCode = match.codClinica;
+                        if (hasCdPrest && currentCode !== suggestedCode) {
+                            isDivergent = true;
+                        }
+                    } else {
+                        isUnknown = true;
+                        unknownDoctors.add(JSON.stringify({code: doctorCode, name: doctorName}));
+                    }
+                }
+
+                const key = `${cnpjCpf}_${cnes}_${doctorCode}`;
+                
+                if (!clinicsMap.has(key)) {
+                    clinicsMap.set(key, {
+                        nome,
+                        cnpjCpf,
+                        cnes,
+                        doctorName,
+                        doctorCode,
+                        guias: [],
+                        hasCdPrest,
+                        fixed: false,
+                        cdPrest: currentCode,
+                        originalCode: currentCode,
+                        suggestedCode,
+                        isDivergent,
+                        isUnknown
+                    });
+                }
+                
+                clinicsMap.get(key).guias.push(exec);
+            });
+
+            clinicsData = Array.from(clinicsMap.values());
+            
+            if (unknownDoctors.size > 0) {
+                showUnknownDoctorsAlert(Array.from(unknownDoctors).map(s => JSON.parse(s)));
+            }
+            
+            renderTable();
+            updateStats();
+            
+            document.getElementById('emptyState').classList.add('hidden');
+            document.getElementById('statsSection').classList.remove('hidden');
+            document.getElementById('tableSection').classList.remove('hidden');
+        }
+
+        function showUnknownDoctorsAlert(doctors) {
+            const list = document.getElementById('unknownList');
+            list.innerHTML = '';
+            
+            doctors.forEach(doc => {
+                const item = document.createElement('div');
+                item.style.cssText = 'background: #f8f9ff; padding: 12px; margin-bottom: 10px; border-radius: 6px; border-left: 4px solid #f5576c;';
+                item.innerHTML = `
+                    <strong style="color: #667eea;">Código: ${doc.code}</strong><br>
+                    <span style="font-size: 13px;">Nome: ${doc.name}</span>
+                `;
+                list.appendChild(item);
+            });
+            
+            document.getElementById('modalUnknown').classList.add('active');
+        }
+
+        function filterTable(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            // Usando event.target para garantir que o botão correto seja ativado
+            const target = event.target;
+            if (target && target.classList.contains('filter-btn')) {
+                 target.classList.add('active');
+            } else {
+                document.querySelector(`.filter-btn[onclick*="${filter}"]`).classList.add('active');
+            }
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('clinicsTable');
+            tbody.innerHTML = '';
+
+            let filtered = clinicsData;
+            if (currentFilter === 'errors') {
+                filtered = clinicsData.filter(c => !c.hasCdPrest || c.isDivergent);
+            } else if (currentFilter === 'unknown') {
+                filtered = clinicsData.filter(c => c.isUnknown);
+            }
+
+            filtered.forEach((clinic, index) => {
+                const realIndex = clinicsData.indexOf(clinic);
+                const tr = document.createElement('tr');
+                
+                let status = '';
+                let btnText = clinic.hasCdPrest ? 'Editar' : 'Adicionar';
+                let btnClass = 'btn-edit';
+                
+                if (clinic.fixed) {
+                    status = '<span class="status-badge fixed">✓ Corrigida</span>';
+                    btnText = 'Editar';
+                    btnClass = 'btn-edit';
+                } else if (clinic.isUnknown) {
+                    status = '<span class="status-badge unknown">⚠️ Médico Desconhecido</span>';
+                    btnClass = 'btn-edit';
+                    btnText = 'Resolver';
+                } else if (clinic.isDivergent) {
+                    status = '<span class="status-badge divergent">⚠️ Divergente</span>';
+                    btnClass = 'btn-edit';
+                    btnText = 'Corrigir';
+                } else if (clinic.hasCdPrest) {
+                    status = '<span class="status-badge ok">✓ OK</span>';
+                } else {
+                    status = '<span class="status-badge missing">✗ Falta</span>';
+                    btnClass = 'btn-edit';
+                    btnText = 'Adicionar';
+                }
+
+                const displayCode = clinic.fixed ? clinic.cdPrest : (clinic.cdPrest || '-');
+
+                tr.innerHTML = `
+                    <td style="font-size: 11px;">${clinic.nome}</td>
+                    <td>${clinic.cnpjCpf}</td>
+                    <td>${clinic.cnes}</td>
+                    <td style="font-size: 11px;">${clinic.doctorName}</td>
+                    <td>${clinic.doctorCode}</td>
+                    <td><strong style="color: #667eea;">${displayCode}</strong></td>
+                    <td>${clinic.guias.length}</td>
+                    <td>${status}</td>
+                    <td>
+                        <button class="btn-table ${btnClass}" onclick="openFixModal(${realIndex})">
+                            ${btnText}
+                        </button>
+                    </td>
+                `;
+                
+                tbody.appendChild(tr);
+            });
+
+            updateButtons();
+        }
+
+        function updateStats() {
+            const total = clinicsData.length;
+            const missing = clinicsData.filter(c => !c.hasCdPrest && !c.fixed).length;
+            const divergent = clinicsData.filter(c => c.isDivergent && !c.fixed).length;
+            const unknown = clinicsData.filter(c => c.isUnknown && !c.fixed).length;
+            const fixed = clinicsData.filter(c => c.fixed).length;
+
+            document.getElementById('totalClinics').textContent = total;
+            document.getElementById('missingTags').textContent = missing;
+            document.getElementById('divergentTags').textContent = divergent;
+            document.getElementById('unknownDoctors').textContent = unknown;
+            document.getElementById('fixedTags').textContent = fixed;
+        }
+
+        function updateButtons() {
+            const hasFixed = clinicsData.some(c => c.fixed);
+            document.getElementById('downloadBtn').disabled = !hasFixed;
+            document.getElementById('pdfBtn').disabled = !hasFixed;
+            
+            const canAutoFix = clinicsData.some(c => c.suggestedCode && (!c.hasCdPrest || c.isDivergent));
+            document.getElementById('autoFixBtn').disabled = !canAutoFix;
+        }
+
+        function openFixModal(index) {
+            currentClinicIndex = index;
+            const clinic = clinicsData[index];
+
+            document.getElementById('modalTitle').textContent = clinic.hasCdPrest ? '✏️ Editar Código' : '➕ Adicionar Código';
+            document.getElementById('modalClinicName').textContent = clinic.nome;
+            document.getElementById('modalClinicCNPJ').textContent = clinic.cnpjCpf;
+            document.getElementById('modalClinicCNES').textContent = clinic.cnes;
+            document.getElementById('modalDoctorName').textContent = clinic.doctorName;
+            document.getElementById('modalDoctorCode').textContent = clinic.doctorCode;
+            document.getElementById('modalGuides').textContent = clinic.guias.length;
+
+            if (clinic.isUnknown) {
+                document.getElementById('unknownAlert').classList.remove('hidden');
+            } else {
+                document.getElementById('unknownAlert').classList.add('hidden');
+            }
+
+            const suggestionBox = document.getElementById('suggestionBox');
+            if (clinic.suggestedCode) {
+                const match = referenceDatabase.find(r => r.codPes === clinic.doctorCode);
+                document.getElementById('suggestionText').innerHTML = `
+                    Código: <strong style="font-size: 16px; color: #2e7d32;">${clinic.suggestedCode}</strong><br>
+                    Clínica: ${match.clinica}
+                `;
+                suggestionBox.classList.remove('hidden');
+            } else {
+                suggestionBox.classList.add('hidden');
+            }
+
+            const code = clinic.suggestedCode || clinic.cdPrest || '';
+            document.getElementById('clinicCodeInput').value = code;
+            updateCodePreview(code);
+
+            document.getElementById('modalFix').classList.add('active');
+            document.getElementById('clinicCodeInput').focus();
+            document.getElementById('clinicCodeInput').select();
+        }
+
+        function updateCodePreview(code) {
+            document.getElementById('codePreview').textContent = code ? `Código: ${code}` : 'Código: -';
+        }
+
+        function confirmFix() {
+            const code = document.getElementById('clinicCodeInput').value.trim();
+            
+            if (!code) {
+                alert('Por favor, informe o código da clínica.');
+                return;
+            }
+
+            const clinic = clinicsData[currentClinicIndex];
+            
+            clinic.guias.forEach(exec => {
+                let unimedPrest = exec.querySelector('ptu\\:UnimedPrestador, UnimedPrestador');
+                
+                if (!unimedPrest) {
+                    unimedPrest = xmlDoc.createElementNS(exec.namespaceURI || '', 'ptu:UnimedPrestador');
+                    
+                    const textNode1 = xmlDoc.createTextNode('\n\t\t\t\t\t\t');
+                    unimedPrest.appendChild(textNode1);
+                    
+                    const cdUniPrest = xmlDoc.createElementNS(exec.namespaceURI || '', 'ptu:cd_Uni_Prest');
+                    cdUniPrest.textContent = '262';
+                    unimedPrest.appendChild(cdUniPrest);
+                    
+                    const textNode2 = xmlDoc.createTextNode('\n\t\t\t\t\t\t');
+                    unimedPrest.appendChild(textNode2);
+                    
+                    const cdPrest = xmlDoc.createElementNS(exec.namespaceURI || '', 'ptu:cd_Prest');
+                    cdPrest.textContent = code;
+                    unimedPrest.appendChild(cdPrest);
+                    
+                    const textNode3 = xmlDoc.createTextNode('\n\t\t\t\t\t');
+                    unimedPrest.appendChild(textNode3);
+                    
+                    const nome = exec.querySelector('ptu\\:nome, nome');
+                    if (nome) {
+                        const textNodeBefore = xmlDoc.createTextNode('\n\t\t\t\t\t');
+                        exec.insertBefore(textNodeBefore, nome);
+                        exec.insertBefore(unimedPrest, textNodeBefore);
+                    } else {
+                        exec.insertBefore(unimedPrest, exec.firstChild);
+                    }
+                } else {
+                    let cdPrest = unimedPrest.querySelector('ptu\\:cd_Prest, cd_Prest');
+                    if (!cdPrest) {
+                        cdPrest = xmlDoc.createElementNS(exec.namespaceURI || '', 'ptu:cd_Prest');
+                        unimedPrest.appendChild(cdPrest);
+                    }
+                    cdPrest.textContent = code;
+                    
+                    let cdUniPrest = unimedPrest.querySelector('ptu\\:cd_Uni_Prest, cd_Uni_Prest');
+                    if (!cdUniPrest) {
+                        cdUniPrest = xmlDoc.createElementNS(exec.namespaceURI || '', 'ptu:cd_Uni_Prest');
+                        cdUniPrest.textContent = '262';
+                        unimedPrest.insertBefore(cdUniPrest, cdPrest);
+                    }
+                }
+            });
+
+            clinic.fixed = true;
+            clinic.cdPrest = code;
+            clinic.isDivergent = false;
+
+            closeModal('modalFix');
+            renderTable();
+            updateStats();
+        }
+
+        function autoCorrect() {
+            let correctedCount = 0;
+
+            clinicsData.forEach(clinic => {
+                if (clinic.suggestedCode && (!clinic.hasCdPrest || clinic.isDivergent) && !clinic.fixed) {
+                    clinic.guias.forEach(exec => {
+                        let unimedPrest = exec.querySelector('ptu\\:UnimedPrestador, UnimedPrestador');
+                        
+                        if (!unimedPrest) {
+                            unimedPrest = xmlDoc.createElementNS(exec.namespaceURI || '', 'ptu:UnimedPrestador');
+                            
+                            const textNode1 = xmlDoc.createTextNode('\n\t\t\t\t\t\t');
+                            unimedPrest.appendChild(textNode1);
+                            
+                            const cdUniPrest = xmlDoc.createElementNS(exec.namespaceURI || '', 'ptu:cd_Uni_Prest');
+                            cdUniPrest.textContent = '262';
+                            unimedPrest.appendChild(cdUniPrest);
+                            
+                            const textNode2 = xmlDoc.createTextNode('\n\t\t\t\t\t\t');
+                            unimedPrest.appendChild(textNode2);
+                            
+                            const cdPrest = xmlDoc.createElementNS(exec.namespaceURI || '', 'ptu:cd_Prest');
+                            cdPrest.textContent = clinic.suggestedCode;
+                            unimedPrest.appendChild(cdPrest);
+                            
+                            const textNode3 = xmlDoc.createTextNode('\n\t\t\t\t\t');
+                            unimedPrest.appendChild(textNode3);
+                            
+                            const nome = exec.querySelector('ptu\\:nome, nome');
+                            if (nome) {
+                                const textNodeBefore = xmlDoc.createTextNode('\n\t\t\t\t\t');
+                                exec.insertBefore(textNodeBefore, nome);
+                                exec.insertBefore(unimedPrest, textNodeBefore);
+                            } else {
+                                exec.insertBefore(unimedPrest, exec.firstChild);
+                            }
+                        } else {
+                            let cdPrest = unimedPrest.querySelector('ptu\\:cd_Prest, cd_Prest');
+                            if (!cdPrest) {
+                                cdPrest = xmlDoc.createElementNS(exec.namespaceURI || '', 'ptu:cd_Prest');
+                                unimedPrest.appendChild(cdPrest);
+                            }
+                            cdPrest.textContent = clinic.suggestedCode;
+                        }
+                    });
+
+                    clinic.fixed = true;
+                    clinic.cdPrest = clinic.suggestedCode;
+                    clinic.isDivergent = false;
+                    correctedCount++;
+                }
+            });
+
+            alert(`✓ Correção automática concluída!\n${correctedCount} clínica(s) corrigida(s).`);
+            renderTable();
+            updateStats();
+        }
+
+        document.getElementById('autoFixBtn').addEventListener('click', autoCorrect);
+
+        function formatXML(xml) {
+            const PADDING = '\t';
+            const reg = /(>)(<)(\/*)/g;
+            let formatted = '';
+            let pad = 0;
+
+            xml = xml.replace(reg, '$1\n$2$3');
+
+            xml.split('\n').forEach((node) => {
+                let indent = 0;
+                if (node.match(/.+<\/\w[^>]*>$/)) {
+                    indent = 0;
+                } else if (node.match(/^<\/\w/) && pad > 0) {
+                    pad -= 1;
+                } else if (node.match(/^<\w[^>]*[^\/]>.*$/)) {
+                    indent = 1;
+                } else {
+                    indent = 0;
+                }
+
+                formatted += PADDING.repeat(pad) + node + '\n';
+                pad += indent;
+            });
+
+            return formatted.trim();
+        }
+
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            const serializer = new XMLSerializer();
+            let xmlString = serializer.serializeToString(xmlDoc);
+            
+            xmlString = formatXML(xmlString);
+            
+            const blob = new Blob([xmlString], { type: 'application/xml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = xmlFileName.replace('.xml', '_corrigido.xml');
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+
+        document.getElementById('pdfBtn').addEventListener('click', generatePDF);
+
+        function generatePDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFillColor(102, 126, 234);
+            doc.rect(0, 0, 210, 40, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(18);
+            doc.text('Relatório de Correções - XML Unimed', 105, 15, { align: 'center' });
+            doc.setFontSize(10);
+            doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 105, 25, { align: 'center' });
+            doc.text(`Arquivo: ${xmlFileName}`, 105, 32, { align: 'center' });
+
+            doc.setTextColor(0, 0, 0);
+            
+            let yPos = 50;
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'bold');
+            doc.text('Resumo:', 14, yPos);
+            
+            yPos += 8;
+            doc.setFont(undefined, 'normal');
+            doc.setFontSize(10);
+            
+            const total = clinicsData.length;
+            const fixed = clinicsData.filter(c => c.fixed).length;
+            const unknown = clinicsData.filter(c => c.isUnknown).length;
+            
+            doc.text(`Total de clínicas: ${total} | Corrigidas: ${fixed} | Médicos desconhecidos: ${unknown}`, 14, yPos);
+
+            yPos += 10;
+            const fixedClinics = clinicsData.filter(c => c.fixed);
+
+            if (fixedClinics.length > 0) {
+                const tableData = fixedClinics.map(c => [
+                    c.nome.substring(0, 35),
+                    c.doctorName.substring(0, 30),
+                    c.doctorCode,
+                    c.originalCode || '-',
+                    c.cdPrest,
+                    c.guias.length
+                ]);
+
+                doc.autoTable({
+                    startY: yPos,
+                    head: [['Clínica', 'Médico', 'Cód. Méd.', 'Anterior', 'Novo', 'Guias']],
+                    body: tableData,
+                    styles: { fontSize: 8 },
+                    headStyles: { fillColor: [102, 126, 234] }
+                });
+            }
+
+            const pageCount = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= pageCount; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.setTextColor(128);
+                doc.text(`Página ${i} de ${pageCount}`, 105, 287, { align: 'center' });
+            }
+
+            doc.save(`relatorio_${new Date().getTime()}.pdf`);
+        }
+
+        // ============ GERENCIAMENTO DE PRESTADORES (IndexedDB CRUD) ============
+
+        function renderDatabase() {
+            const tbody = document.getElementById('databaseTable');
+            tbody.innerHTML = '';
+
+            if (referenceDatabase.length === 0) {
+                document.getElementById('emptyDatabase').classList.remove('hidden');
+                return;
+            }
+
+            document.getElementById('emptyDatabase').classList.add('hidden');
+
+            referenceDatabase.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${item.codPes}</strong></td>
+                    <td>${item.nome}</td>
+                    <td>${item.especialidade || '-'}</td>
+                    <td><strong style="color: #667eea;">${item.codClinica}</strong></td>
+                    <td>${item.clinica}</td>
+                    <td>
+                        <button class="btn-table btn-edit" onclick="editDatabase(${index})">✏️</button>
+                        <button class="btn-table btn-delete" onclick="deleteDatabase(${index})">🗑️</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function filterDatabase() {
+            const search = document.getElementById('searchInput').value.toLowerCase();
+            const rows = document.querySelectorAll('#databaseTable tr');
+            
+            rows.forEach(row => {
+                const text = row.textContent.toLowerCase();
+                row.style.display = text.includes(search) ? '' : 'none';
+            });
+        }
+
+        function openAddModal() {
+            editingIndex = -1;
+            document.getElementById('dbModalTitle').textContent = 'Adicionar Prestador';
+            document.getElementById('dbCodPes').value = '';
+            document.getElementById('dbNome').value = '';
+            document.getElementById('dbEspecialidade').value = '';
+            document.getElementById('dbCodClinica').value = '';
+            document.getElementById('dbClinica').value = '';
+            document.getElementById('modalDatabase').classList.add('active');
+        }
+
+        function editDatabase(index) {
+            editingIndex = index;
+            const item = referenceDatabase[index]; // O item agora tem o 'id' do IndexedDB
+            document.getElementById('dbModalTitle').textContent = 'Editar Prestador';
+            document.getElementById('dbCodPes').value = item.codPes;
+            document.getElementById('dbNome').value = item.nome;
+            document.getElementById('dbEspecialidade').value = item.especialidade || '';
+            document.getElementById('dbCodClinica').value = item.codClinica;
+            document.getElementById('dbClinica').value = item.clinica;
+            document.getElementById('modalDatabase').classList.add('active');
+        }
+
+        // Refatorada para usar a função deletePrestador do IndexedDB
+        async function deleteDatabase(index) {
+            if (confirm('Tem certeza que deseja excluir este prestador?')) {
+                const idToDelete = referenceDatabase[index].id;
+                
+                try {
+                    await deletePrestador(idToDelete);
+                    alert('Prestador excluído com sucesso!');
+                    // loadDatabase() já é chamado no tx.oncomplete
+                } catch (error) {
+                    alert('Erro ao excluir no IndexedDB: ' + error);
+                }
+            }
+        }
+
+        // Refatorada para usar as funções addPrestador/updatePrestador do IndexedDB
+        async function saveToDatabase() {
+            const item = {
+                codPes: document.getElementById('dbCodPes').value.trim(),
+                nome: document.getElementById('dbNome').value.trim(),
+                especialidade: document.getElementById('dbEspecialidade').value.trim(),
+                codClinica: document.getElementById('dbCodClinica').value.trim(),
+                clinica: document.getElementById('dbClinica').value.trim()
+            };
+
+            if (!item.codPes || !item.nome || !item.codClinica || !item.clinica) {
+                alert('Preencha todos os campos obrigatórios!');
+                return;
+            }
+
+            try {
+                if (editingIndex >= 0) {
+                    const id = referenceDatabase[editingIndex].id; // Pega o ID do IndexedDB
+                    await updatePrestador({ ...item, id });
+                    alert('Prestador atualizado com sucesso!');
+                } else {
+                    await addPrestador(item);
+                    alert('Prestador adicionado com sucesso!');
+                }
+                closeModal('modalDatabase');
+                // loadDatabase() já é chamado no tx.oncomplete
+            } catch (error) {
+                alert('Erro ao salvar no IndexedDB: ' + error);
+            }
+        }
+
+        // Importar Excel/CSV (ajustado para usar o IndexedDB)
+        document.getElementById('importInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                try {
+                    const workbook = XLSX.read(e.target.result, { type: 'binary' });
+                    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const data = XLSX.utils.sheet_to_json(firstSheet);
+
+                    const imported = data.map(row => ({
+                        codPes: String(row.COD_PES || row['COD PES'] || '').trim(),
+                        nome: String(row.NOME || '').trim(),
+                        especialidade: String(row.ESPECIALIDADE || '').trim(),
+                        codClinica: String(row.COD_C || row['COD C'] || '').trim(),
+                        clinica: String(row.CLINICA || '').trim()
+                    })).filter(item => item.codPes && item.codClinica);
+
+                    // Adiciona todos os itens de uma vez (bulk add)
+                    await dbTransaction('readwrite', (store, tx) => {
+                        imported.forEach(item => {
+                            store.add(item).onerror = (e) => console.error('Erro ao adicionar item: ', e.target.error);
+                        });
+                        tx.oncomplete = loadDatabase;
+                    });
+
+                    alert(`✓ ${imported.length} prestadores importados e salvos no IndexedDB com sucesso!`);
+                } catch (error) {
+                    alert('Erro ao importar: ' + error.message);
+                }
+            };
+            reader.readAsBinaryString(file);
+        });
+
+        function exportDatabase() {
+            if (referenceDatabase.length === 0) {
+                alert('Nenhum dado para exportar!');
+                return;
+            }
+
+            const ws = XLSX.utils.json_to_sheet(referenceDatabase.map(item => ({
+                'COD_PES': item.codPes,
+                'NOME': item.nome,
+                'ESPECIALIDADE': item.especialidade,
+                'COD_C': item.codClinica,
+                'CLINICA': item.clinica
+            })));
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Prestadores');
+            XLSX.writeFile(wb, `prestadores_${new Date().getTime()}.xlsx`);
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        document.querySelectorAll('.modal').forEach(modal => {
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    modal.classList.remove('active');
+                }
+            });
+        });
+
+        document.getElementById('clinicCodeInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') confirmFix();
+        });
+
+        // ============ INICIALIZAÇÃO DO APP ============
+        loadDatabase(); // Começa o carregamento do IndexedDB ao iniciar
+    </script>
+</body>
+</html>
